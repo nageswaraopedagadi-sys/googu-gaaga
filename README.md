@@ -1,5 +1,6 @@
 # Googu Gaaga (GG): a little voice helper for your desk
 https://github.com/user-attachments/assets/e2fb4d46-222d-40d8-a9d3-6ed1764ac1ea
+
 https://github.com/user-attachments/assets/272cfc57-b5eb-4d77-8043-d66b16016cc5
 
 A hobby project, made while learning. It runs on a Mac, listens for **"Hey GG"**, and helps with
