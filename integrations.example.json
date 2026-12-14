@@ -1,0 +1,20 @@
+{
+  "profile": {
+    "name": "",
+    "city": ""
+  },
+  "home_assistant": {
+    "url": "http://homeassistant.local:8123",
+    "token": "PASTE_A_LONG_LIVED_ACCESS_TOKEN_HERE",
+    "lights": {
+      "desk": "light.desk_lamp",
+      "bedroom": "light.bedroom",
+      "living room": "light.living_room"
+    }
+  },
+  "calendar_ics": "PASTE_THE_SECRET_ADDRESS_IN_ICAL_FORMAT_FROM_GOOGLE_CALENDAR_HERE",
+  "contacts": {
+    "alex": "+15555550100",
+    "sam": "sam@example.com"
+  }
+}

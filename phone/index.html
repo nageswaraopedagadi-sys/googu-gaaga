@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1220">
+<title>GG</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1220; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+  #start { position: fixed; inset: 0; display: grid; place-items: center; background: #0b1220; color: #eaf2ff; font: 700 20px/1.4 system-ui, sans-serif; text-align: center; padding: 24px; }
+  #start button { font: inherit; background: #5ee6d0; color: #06201c; border: 0; border-radius: 999px; padding: 16px 32px; margin-top: 18px; }
+  #start p { margin: 0; color: #9db0cf; font-weight: 500; font-size: 16px; max-width: 28ch; margin-inline: auto; }
+  #dot { position: fixed; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #ffc15e; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<span id="dot" title="connection"></span>
+<div id="start"><div>
+  <div>Googu Gaaga</div>
+  <p>Tap once to let the phone listen and talk. Keep it plugged in and propped upright.</p>
+  <button id="go" type="button">Wake GG</button>
+  <p id="err" style="color:#ffb3a8;margin-top:14px"></p>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('c'), g = cv.getContext('2d');
+  var dot = document.getElementById('dot'), errEl = document.getElementById('err');
+  var state = 'eyes', caption = '', level = 0, ws = null, ctx = null, audioEl = null, wantBinary = false, held = false;
+
+  function resize() { var r = window.devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; g.setTransform(r, 0, 0, r, 0, 0); }
+  addEventListener('resize', resize); resize();
+
+  /* ---------- screens ---------- */
+  function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function wrap(text, maxW, font) {
+    g.font = font; var words = String(text).split(/\s+/), lines = [], cur = '';
+    words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); return lines;
+  }
+  function eyes(t, cy, scale, color, dim) {
+    var W = innerWidth, s = Math.min(W, innerHeight) * scale;
+    var blink = (Math.floor(t * 10) % 45) === 0 ? 0.12 : 1;
+    var look = Math.sin(t * 0.6) * s * 0.08, ew = s * 0.19, eh = s * 0.3 * blink;
+    g.globalAlpha = dim ? 0.55 : 1; g.fillStyle = color;
+    if (dim) { rr(W / 2 - s * 0.3 - ew / 2, cy - 5, ew, 10, 5); g.fill(); rr(W / 2 + s * 0.3 - ew / 2, cy - 5, ew, 10, 5); g.fill(); }
+    else { rr(W / 2 - s * 0.3 - ew / 2 + look, cy - eh / 2, ew, eh, ew / 2); g.fill(); rr(W / 2 + s * 0.3 - ew / 2 + look, cy - eh / 2, ew, eh, ew / 2); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  function text(t, x, y, font, color) { g.font = font; g.fillStyle = color; g.textAlign = 'center'; g.fillText(t, x, y); }
+  function draw(now) {
+    var t = now / 1000, W = innerWidth, H = innerHeight, S = Math.min(W, H);
+    g.clearRect(0, 0, W, H);
+    var F = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    if (state === 'water') {
+      var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0f3a66'); bg.addColorStop(1, '#0c2142'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      var cx = W / 2, cy = H * 0.34, r = S * 0.17;
+      g.fillStyle = '#6cb8ff'; g.beginPath(); g.moveTo(cx, cy - r * 1.5); g.bezierCurveTo(cx, cy - r * 1.5, cx - r, cy - r * 0.2, cx - r, cy + r * 0.2); g.arc(cx, cy + r * 0.2, r, Math.PI, 0, true); g.bezierCurveTo(cx + r, cy - r * 0.2, cx, cy - r * 1.5, cx, cy - r * 1.5); g.fill();
+      text('Time for', cx, H * 0.62, '800 ' + S * 0.1 + 'px ' + F, '#eaf6ff'); text('some water', cx, H * 0.62 + S * 0.12, '800 ' + S * 0.1 + 'px ' + F, '#eaf6ff');
+    } else if (state === 'standup') {
+      g.fillStyle = '#ffc15e'; g.fillRect(0, 0, W, H); g.strokeStyle = g.fillStyle = '#2b1a05'; g.lineWidth = S * 0.03; g.lineCap = 'round';
+      var px = W / 2, py = H * 0.2, u = S * 0.1;
+      g.beginPath(); g.arc(px, py, u * 0.5, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(px, py + u * 0.8); g.lineTo(px, py + u * 2.4); g.moveTo(px, py + u); g.lineTo(px - u * 1.1, py + u * 0.4); g.moveTo(px, py + u); g.lineTo(px + u * 1.1, py + u * 0.4);
+      g.moveTo(px, py + u * 2.4); g.lineTo(px - u * 0.7, py + u * 3.9); g.moveTo(px, py + u * 2.4); g.lineTo(px + u * 0.7, py + u * 3.9); g.stroke();
+      text('Stand up', W / 2, H * 0.66, '800 ' + S * 0.15 + 'px ' + F, '#2b1a05');
+      wrap(caption || 'Stretch and walk a little.', W * 0.8, '600 ' + S * 0.055 + 'px ' + F).slice(0, 3).forEach(function (l, i) { text(l, W / 2, H * 0.74 + i * S * 0.07, '600 ' + S * 0.055 + 'px ' + F, '#2b1a05'); });
+    } else if (state === 'resting') {
+      g.fillStyle = '#070d17'; g.fillRect(0, 0, W, H); eyes(t, H * 0.4, 0.9, '#5ee6d0', true);
+      text('Resting', W / 2, H * 0.58, '600 ' + S * 0.09 + 'px ' + F, '#8ea2c4'); text('Say “Hey GG” to wake me', W / 2, H * 0.64, '500 ' + S * 0.05 + 'px ' + F, '#8ea2c4');
+    } else {
+      g.fillStyle = state === 'music' ? '#15122b' : '#0b1220'; g.fillRect(0, 0, W, H);
+      eyes(t, H * (state === 'speaking' ? 0.3 : 0.38), 1, '#5ee6d0', false);
+      if (state === 'listening') {
+        text('Listening', W / 2, H * 0.58, '700 ' + S * 0.08 + 'px ' + F, '#eaf2ff');
+        for (var i = 0; i < 9; i++) { var k = Math.min(1, 0.18 + level * 14 * Math.abs(Math.sin(t * 5 + i * 0.8))); var bh = S * 0.14 * k; rr(W / 2 - 9 * S * 0.032 + i * S * 0.064, H * 0.72 - bh / 2, S * 0.032, Math.max(6, bh), S * 0.016); g.fillStyle = '#5ee6d0'; g.fill(); }
+      } else if (state === 'thinking') {
+        for (var d = 0; d < 3; d++) { g.globalAlpha = 0.3 + 0.7 * Math.max(0, Math.sin(t * 4 - d)); g.fillStyle = '#5ee6d0'; g.beginPath(); g.arc(W / 2 + (d - 1) * S * 0.08, H * 0.62, S * 0.02, 0, 7); g.fill(); } g.globalAlpha = 1;
+      } else if (state === 'speaking' || state === 'music') {
+        var f = '600 ' + S * 0.058 + 'px ' + F;
+        var lines = wrap(caption, W * 0.84, f); var max = Math.floor(H * 0.4 / (S * 0.075));
+        if (lines.length > max) lines = lines.slice(lines.length - max);
+        lines.forEach(function (l, i) { text(l, W / 2, H * 0.52 + i * S * 0.075, f, '#e3ecfb'); });
+      }
+    }
+  }
+  function loop(now) { draw(now); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+
+  /* ---------- microphone: 16 kHz mono, 0.1 s frames ---------- */
+  var WORKLET = 'class Cap extends AudioWorkletProcessor{process(i){var c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true;}}registerProcessor("cap",Cap);';
+  var rem = new Float32Array(0), pos = 0, frame = new Int16Array(1600), fi = 0;
+  function onChunk(f) {
+    var r = ctx.sampleRate / 16000, sum = 0, n = 0, i;
+    for (i = 0; i < f.length; i++) sum += f[i] * f[i];
+    level = 0.8 * level + 0.2 * Math.sqrt(sum / f.length);
+    var buf = new Float32Array(rem.length + f.length); buf.set(rem); buf.set(f, rem.length);
+    while (pos + 1 < buf.length) {
+      var k = Math.floor(pos), fr = pos - k, v = buf[k] * (1 - fr) + buf[k + 1] * fr;
+      frame[fi++] = Math.max(-1, Math.min(1, v)) * 32767;
+      if (fi === 1600) { if (ws && ws.readyState === 1) ws.send(frame.buffer.slice(0)); fi = 0; }
+      pos += r;
+    }
+    var cut = Math.floor(pos); rem = buf.slice(cut); pos -= cut;
+  }
+
+  /* ---------- connection to GG ---------- */
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function ended() { send({ type: 'ended' }); }
+  function connect() {
+    dot.style.background = '#ffc15e';
+    ws = new WebSocket('wss://' + location.host + '/ws'); ws.binaryType = 'arraybuffer';
+    ws.onopen = function () { dot.style.background = '#5ee6d0'; };
+    ws.onclose = function () { dot.style.background = '#ffc15e'; setTimeout(connect, 1500); };
+    ws.onmessage = function (e) {
+      if (typeof e.data === 'string') {
+        var m = JSON.parse(e.data);
+        if (m.type === 'screen') { state = m.state; caption = m.text || ''; }
+        else if (m.type === 'say') { wantBinary = true; caption = m.text || caption; }
+        else if (m.type === 'stop') { if (audioEl) { var a = audioEl; audioEl = null; a.pause(); } ended(); }
+        else if (m.type === 'pause') { held = !!m.on; if (audioEl) { if (held) audioEl.pause(); else audioEl.play().catch(function () {}); } }
+      } else if (wantBinary) {
+        wantBinary = false;
+        var url = URL.createObjectURL(new Blob([e.data], { type: 'audio/wav' }));
+        var a = new Audio(url); audioEl = a;
+        a.onended = function () { URL.revokeObjectURL(url); if (audioEl === a) audioEl = null; ended(); };
+        a.onerror = function () { if (audioEl === a) audioEl = null; ended(); };
+        if (!held) a.play().catch(function () { ended(); });
+      }
+    };
+  }
+
+  document.getElementById('go').addEventListener('click', async function () {
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } });
+      var src = ctx.createMediaStreamSource(stream);
+      var url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url);
+      var node = new AudioWorkletNode(ctx, 'cap'); node.port.onmessage = function (e) { onChunk(e.data); };
+      var mute = ctx.createGain(); mute.gain.value = 0; src.connect(node); node.connect(mute); mute.connect(ctx.destination);
+      try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+      try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
+      document.getElementById('start').style.display = 'none';
+      connect();
+    } catch (e) {
+      errEl.textContent = 'Could not start: ' + (e && e.message ? e.message : e) + (window.isSecureContext ? '' : ' (this page is not secure, so the microphone is blocked)');
+    }
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && navigator.wakeLock && ctx) navigator.wakeLock.request('screen').catch(function () {}); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "_note": "Backup stations used only if the online directory can't be reached. Add your own: genre -> [{name, url}]. Check each link plays before relying on it.",
+  "jazz": [{"name": "SomaFM Sonic Universe", "url": "https://ice1.somafm.com/sonicuniverse-128-mp3"}],
+  "pop": [{"name": "SomaFM Indie Pop Rocks", "url": "https://ice1.somafm.com/indiepop-128-mp3"}],
+  "lofi": [{"name": "SomaFM Groove Salad", "url": "https://ice1.somafm.com/groovesalad-128-mp3"}],
+  "ambient": [{"name": "SomaFM Drone Zone", "url": "https://ice1.somafm.com/dronezone-128-mp3"}]
+}

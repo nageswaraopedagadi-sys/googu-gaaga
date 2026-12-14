@@ -1,0 +1,6 @@
+sounddevice
+faster-whisper
+pyaec
+icalendar
+recurring-ical-events
+aiohttp

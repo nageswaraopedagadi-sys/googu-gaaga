@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+phone_certs/
+integrations.json
+settings.json
+greeted.json
+anthropic_key.txt
+*.tflite
+*.task
